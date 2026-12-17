@@ -5,7 +5,7 @@ released together under the same version number, so this file covers both.
 Versions follow [semantic versioning](https://semver.org): a change to the
 major number means something you need to read before upgrading.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-18
 
 The first public release, under the GNU AGPL v3.
 
