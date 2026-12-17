@@ -1,5 +1,12 @@
 # HomeSilo
 
+[![CI](https://github.com/OAndrija/homesilo-server/actions/workflows/ci.yml/badge.svg)](https://github.com/OAndrija/homesilo-server/actions/workflows/ci.yml)
+[![End-to-end tests](https://github.com/OAndrija/homesilo-server/actions/workflows/e2e.yml/badge.svg)](https://github.com/OAndrija/homesilo-server/actions/workflows/e2e.yml)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4-6DB33F)
+![Angular 22](https://img.shields.io/badge/Angular-22-DD0031)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue)](LICENSE)
+
 HomeSilo is a file storage service you run on your own computer: the everyday
 parts of Google Drive, for you and the people you live with. Everyone gets their
 own space with a storage limit. You can upload from the browser, sort things into
@@ -11,6 +18,40 @@ This repository holds the server and the install files, so start here. The web
 interface lives in [homesilo-client](https://github.com/OAndrija/homesilo-client).
 Both are published as Docker images for amd64 and arm64, so an old PC, a mini PC
 or a Raspberry Pi 4 or 5 will run them.
+
+![HomeSilo: dashboard, a photo folder in grid view and the preview](docs/images/demo.gif)
+
+| Preview | Dark mode | Admin: users and invites |
+|---|---|---|
+| ![Image preview](docs/images/preview.png) | ![A photo folder in dark mode](docs/images/files-grid-dark.png) | ![Users page](docs/images/admin-users.png) |
+
+## Built with
+
+| Part | What it uses |
+|---|---|
+| **Server** | Java 21, Spring Boot 4 (Web MVC, Security, Data JPA, Validation, Actuator), Lombok |
+| **Database** | PostgreSQL 17, schema versioned with Flyway (12 migrations) |
+| **Security** | JWT sessions (JJWT) in an HttpOnly cookie, CSRF tokens, Argon2id password hashing (Bouncy Castle), sign-in rate limits |
+| **Files** | Streaming SHA-256 storage with per-user deduplication, resumable chunked uploads, Apache Tika for type detection, PDFBox and TwelveMonkeys ImageIO for thumbnails |
+| **Web app** | Angular 22 with signals and no zone.js, served by nginx ([homesilo-client](https://github.com/OAndrija/homesilo-client)) |
+| **Tests** | 154 JUnit tests, integration tests on a real PostgreSQL with Testcontainers, 37 Cucumber scenarios, 14 Playwright end-to-end tests against the full Docker stack |
+| **Delivery** | Docker images for amd64 and arm64 on GitHub Container Registry, GitHub Actions for CI, CodeQL, end-to-end tests and releases |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B["Browser<br/>Angular app"] -- HTTPS --> N["nginx<br/>(client container)"]
+    N -- "/api, streamed" --> S["Spring Boot server<br/>Java 21"]
+    S --> DB[("PostgreSQL<br/>users, folders, file metadata")]
+    S --> FS[("Disk<br/>files by SHA-256, thumbnails")]
+    S -. "nightly pg_dump" .-> BK[("Backups")]
+```
+
+nginx serves the web app and passes `/api` through to the server, so the browser
+only ever sees one origin. The server keeps everything about a file in
+PostgreSQL and the file itself on disk, named by its hash. The design choices
+behind this are in [How it works](#how-it-works).
 
 ## Install
 
