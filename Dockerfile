@@ -15,7 +15,9 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package \
 FROM eclipse-temurin:21-jre-alpine
 # Fonts: the slim JRE has none, and document thumbnails draw text (PDFs, Word, notes).
 # pg_dump for the nightly backups, matching the PostgreSQL 17 the install files use.
-RUN apk add --no-cache fontconfig ttf-dejavu postgresql17-client \
+# apk upgrade: take Alpine's security fixes even when the base image is a few weeks behind.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache fontconfig ttf-dejavu postgresql17-client \
     && addgroup -S homesilo && adduser -S -G homesilo homesilo \
     && mkdir -p /data/storage /data/thumbnails /data/backups && chown -R homesilo:homesilo /data
 WORKDIR /app
